@@ -1,0 +1,278 @@
+import { useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import { Heart, Sparkles, BookOpen, RefreshCw, Loader2, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { BirthDateDropdowns } from '@/components/ui/BirthDateDropdowns';
+import { Label } from '@/components/ui/label';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useCoupleHoroscope } from '@/hooks/useCoupleHoroscope';
+import { useJournal } from '@/hooks/useJournal';
+import { toast } from 'sonner';
+
+function calculateAge(birthDate: string): number | null {
+  if (!birthDate) return null;
+  const d = new Date(birthDate);
+  if (isNaN(d.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - d.getFullYear();
+  const m = today.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < d.getDate())) age--;
+  return age >= 0 ? age : null;
+}
+
+export function CoupleHoroscopePanel() {
+  const { t, language } = useLanguage();
+  const { addEntry } = useJournal();
+  const {
+    person1, person2, result, isGenerating, error, savedToJournal,
+    syncProfile, updatePerson1, updatePerson2, generateCoupleHoroscope, saveToJournal, reset,
+  } = useCoupleHoroscope();
+
+  useEffect(() => { syncProfile(); }, [syncProfile]);
+
+  const validate = useCallback((): boolean => {
+    if (!person1.name.trim()) {
+      toast.error(t('loveMatch.nameRequired'));
+      return false;
+    }
+    if (!person1.birthDate) {
+      toast.error(t('loveMatch.birthDateRequired'));
+      return false;
+    }
+    if (!person2.name.trim()) {
+      toast.error(t('loveMatch.nameRequired'));
+      return false;
+    }
+    if (!person2.birthDate) {
+      toast.error(t('loveMatch.birthDateRequired'));
+      return false;
+    }
+    const d1 = new Date(person1.birthDate);
+    const d2 = new Date(person2.birthDate);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) {
+      toast.error(t('loveMatch.invalidDate'));
+      return false;
+    }
+    if (d1 > new Date() || d2 > new Date()) {
+      toast.error(t('loveMatch.invalidDate'));
+      return false;
+    }
+    return true;
+  }, [person1, person2, t]);
+
+  const handleSubmit = useCallback(() => {
+    if (validate()) {
+      generateCoupleHoroscope(language);
+    }
+  }, [validate, generateCoupleHoroscope, language]);
+
+  const handleSave = useCallback(() => {
+    saveToJournal(addEntry);
+    toast.success(t('loveMatch.savedToJournal'));
+  }, [saveToJournal, addEntry, t]);
+
+  return (
+    <div className="space-y-4">
+      {/* Result */}
+      {result && !isGenerating ? (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="space-y-4"
+        >
+          <div className="bg-card/60 backdrop-blur-xl rounded-2xl p-5 border border-primary/20">
+            <h3 className="font-display text-lg text-foreground mb-3 flex items-center gap-2">
+              <Heart className="w-5 h-5 text-primary" />
+              {t('coupleHoroscope.result')}
+            </h3>
+            <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 whitespace-pre-wrap leading-relaxed">
+              {result}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              variant="mystical"
+              className="flex-1"
+              onClick={handleSave}
+              disabled={savedToJournal}
+            >
+              <BookOpen className="w-4 h-4" />
+              {savedToJournal ? t('loveMatch.savedToJournal') : t('loveMatch.saveToJournal')}
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={reset}
+            >
+              <RefreshCw className="w-4 h-4" />
+              {t('coupleHoroscope.newAnalysis')}
+            </Button>
+          </div>
+        </motion.div>
+      ) : (
+        <>
+          {/* Subtitle */}
+          <p className="text-sm text-muted-foreground text-center">
+            {t('coupleHoroscope.subtitle')}
+          </p>
+
+          {/* Person 1 Form */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-card/60 backdrop-blur-xl rounded-2xl p-5 border border-gold/15"
+          >
+            <h3 className="font-display text-foreground mb-4 flex items-center gap-2">
+              <span className="text-xl">💜</span>
+              {t('loveMatch.person1')}
+            </h3>
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="ch-p1-name">{t('loveMatch.name')} *</Label>
+                <Input
+                  id="ch-p1-name"
+                  value={person1.name}
+                  onChange={(e) => updatePerson1({ name: e.target.value.slice(0, 50) })}
+                  placeholder={t('loveMatch.name')}
+                  maxLength={50}
+                />
+              </div>
+              <div>
+                <Label htmlFor="ch-p1-birth">{t('loveMatch.birthDate')} *</Label>
+                <BirthDateDropdowns
+                  id="ch-p1-birth"
+                  value={person1.birthDate}
+                  onChange={(val) => updatePerson1({ birthDate: val })}
+                />
+                {calculateAge(person1.birthDate) !== null && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('loveMatch.age') !== 'loveMatch.age' ? t('loveMatch.age') : 'Wiek'}: {calculateAge(person1.birthDate)}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="ch-p1-desc">{t('loveMatch.description')}</Label>
+                <Textarea
+                  id="ch-p1-desc"
+                  value={person1.description}
+                  onChange={(e) => updatePerson1({ description: e.target.value.slice(0, 200) })}
+                  placeholder={t('loveMatch.descPlaceholder')}
+                  maxLength={200}
+                  className="min-h-[60px]"
+                />
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Heart divider */}
+          <div className="flex justify-center">
+            <motion.div
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              <Heart className="w-6 h-6 text-primary fill-primary/30" />
+            </motion.div>
+          </div>
+
+          {/* Person 2 Form */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-card/60 backdrop-blur-xl rounded-2xl p-5 border border-gold/15"
+          >
+            <h3 className="font-display text-foreground mb-4 flex items-center gap-2">
+              <span className="text-xl">❤️</span>
+              {t('loveMatch.person2')}
+            </h3>
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="ch-p2-name">{t('loveMatch.name')} *</Label>
+                <Input
+                  id="ch-p2-name"
+                  value={person2.name}
+                  onChange={(e) => updatePerson2({ name: e.target.value.slice(0, 50) })}
+                  placeholder={t('loveMatch.name')}
+                  maxLength={50}
+                />
+              </div>
+              <div>
+                <Label htmlFor="ch-p2-birth">{t('loveMatch.birthDate')} *</Label>
+                <BirthDateDropdowns
+                  id="ch-p2-birth"
+                  value={person2.birthDate}
+                  onChange={(val) => updatePerson2({ birthDate: val })}
+                />
+                {calculateAge(person2.birthDate) !== null && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('loveMatch.age') !== 'loveMatch.age' ? t('loveMatch.age') : 'Wiek'}: {calculateAge(person2.birthDate)}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="ch-p2-desc">{t('loveMatch.description')}</Label>
+                <Textarea
+                  id="ch-p2-desc"
+                  value={person2.description}
+                  onChange={(e) => updatePerson2({ description: e.target.value.slice(0, 200) })}
+                  placeholder={t('loveMatch.descPlaceholder')}
+                  maxLength={200}
+                  className="min-h-[60px]"
+                />
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Error */}
+          {error && (
+            <div className="flex items-center gap-2 text-destructive text-sm bg-destructive/10 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              {error}
+            </div>
+          )}
+
+          {/* Submit */}
+          <Button
+            variant="mystical"
+            size="lg"
+            className="w-full"
+            onClick={handleSubmit}
+            disabled={isGenerating}
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {t('coupleHoroscope.generating')}
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                {t('coupleHoroscope.generate')}
+              </>
+            )}
+          </Button>
+
+          {/* Streaming preview */}
+          {isGenerating && result && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-card/60 backdrop-blur-xl rounded-2xl p-5 border border-primary/20"
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                <h3 className="font-display text-foreground">{t('coupleHoroscope.generating')}</h3>
+              </div>
+              <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 whitespace-pre-wrap leading-relaxed">
+                {result}
+              </div>
+            </motion.div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

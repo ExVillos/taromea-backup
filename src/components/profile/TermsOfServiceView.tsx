@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Loader2 } from 'lucide-react';
+import { LegalContentSection } from '@/components/profile/LegalContentSection';
+
+interface TermsOfServiceViewProps {
+  onBack: () => void;
+}
+
+export function TermsOfServiceView({ onBack }: TermsOfServiceViewProps) {
+  const { t, language } = useLanguage();
+  const [content, setContent] = useState<string | null>(null);
+  const [contentEn, setContentEn] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTerms = async () => {
+      setLoading(true);
+      const queries = [
+        supabase.from('app_settings').select('value').eq('key', `terms_of_service_${language}`).maybeSingle(),
+        ...(language !== 'en' ? [supabase.from('app_settings').select('value').eq('key', 'terms_of_service_en').maybeSingle()] : []),
+      ];
+      const results = await Promise.all(queries);
+      setContent(results[0].data?.value || null);
+      if (language !== 'en') {
+        setContentEn(results[1]?.data?.value || null);
+      }
+      setLoading(false);
+    };
+    fetchTerms();
+  }, [language]);
+
+  return (
+    <div className="min-h-screen pb-24">
+      <PageHeader title={t('settings.termsOfService')} onBack={onBack} />
+      <div className="px-4">
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="w-8 h-8 text-gold animate-spin" />
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {language === 'en' ? (
+              <LegalContentSection content={content} language="en" emptyMessage={t('settings.termsEmpty')} />
+            ) : (
+              <>
+                <LegalContentSection content={content} language={language} emptyMessage={t('settings.termsEmpty')} />
+                <LegalContentSection content={contentEn} language="en" emptyMessage={t('settings.termsEmpty')} />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

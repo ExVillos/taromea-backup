@@ -1,0 +1,85 @@
+project_id = "amfetpcoocesnvdioxas"
+
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.check-subscription]
+verify_jwt = false
+
+[functions.customer-portal]
+verify_jwt = false
+
+[functions.tarot-interpret]
+verify_jwt = false
+
+[functions.generate-tarot-image]
+verify_jwt = false
+
+[functions.import-tarot-images]
+verify_jwt = false
+
+[functions.delete-card-image]
+verify_jwt = false
+
+[functions.delete-user]
+verify_jwt = false
+
+[functions.get-users-with-emails]
+verify_jwt = false
+
+[functions.translate-spread]
+verify_jwt = false
+
+[functions.generate-custom-fields]
+verify_jwt = false
+
+[functions.generate-flow-guidance]
+verify_jwt = false
+
+[functions.generate-content]
+verify_jwt = false
+
+[functions.card-of-day-message]
+verify_jwt = false
+
+[functions.send-broadcast-message]
+verify_jwt = false
+
+[functions.send-auth-email]
+verify_jwt = false
+
+[functions.generate-horoscope]
+verify_jwt = false
+
+[functions.generate-affirmation]
+verify_jwt = false
+
+[functions.purchase-energy]
+verify_jwt = false
+
+[functions.energy-webhook]
+verify_jwt = false
+
+[functions.love-match]
+verify_jwt = false
+
+[functions.generate-natal-chart]
+verify_jwt = false
+
+[functions.generate-personal-forecast]
+verify_jwt = false
+
+[functions.generate-synastry]
+verify_jwt = false
+
+[functions.translate-comment]
+verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.ai-generate]
+verify_jwt = false
+
+[functions.ai-catalog]
+verify_jwt = false
